@@ -62,9 +62,83 @@ INSERT INTO member (first_name, last_name, dob, email, phone_no, enrollment_date
 SELECT *
 FROM member;
 
--- test entry that violates the contact info constraint
+/*-- test entry that violates the contact info constraint
 INSERT INTO member (first_name, last_name, dob, email, phone_no, enrollment_date) VALUES
 ('Mette',    'Hansen', '2006-02-02', NULL, NULL, '2017-07-04')
+;*/
+
+
+
+-- create author table
+CREATE TABLE author (
+	author_id INT PRIMARY KEY AUTO_INCREMENT,
+    title VARCHAR(120) NOT NULL,
+    publication_year SMALLINT, 
+    isbn VARCHAR(30) DEFAULT NULL,
+    CONSTRAINT is_valid_year CHECK ((publication_year < 2100) AND (publication_year > 1450))
+);
+
+SELECT *
+FROM book;
+
+-- test valid entries for book table
+INSERT INTO book (title, publication_year, isbn) VALUES
+(' Anna Karenina',  1875, '9780140449174'),
+('War and Peace', 1869, NULL),
+('East of Eden', 1953,   '9780140449174')
 ;
 
+SELECT * 
+FROM book;
 
+/*-- test an invalid entry for book table
+INSERT INTO book (title, publication_year, isbn) VALUES
+('Ninety-five theses',  1360, NULL)
+;*/
+
+-- create author table
+CREATE TABLE author (
+	author_id INT PRIMARY KEY AUTO_INCREMENT,
+    author_name VARCHAR(120) NOT NULL,
+    sort_name VARCHAR(120) NOT NULL  
+);
+
+SELECT *
+FROM author;
+
+-- test valid entries for author table
+INSERT INTO author (author_name, sort_name) VALUES
+('Jane Austen', 'Austen, Jane'),
+('Plato', 'Plato'),
+('John Steinbeck',   'Steinbeck, John')
+;
+
+SELECT * 
+FROM author;
+
+/*-- test an invalid entry for author table
+INSERT INTO author (author_name, sort_name) VALUES
+('Martin Luther',  NULL)
+;*/
+
+-- create loan table, which has member_id and book_id as foreign keys
+CREATE TABLE loan (
+  loan_id 		INT PRIMARY KEY AUTO_INCREMENT,
+  member_id		INT NOT NULL,
+  book_id		INT NOT NULL,
+  loan_date		DATE NOT NULL,
+  due_date		DATE NOT NULL,
+  return_date	DATE DEFAULT NULL,
+  CONSTRAINT fk_loan_member FOREIGN KEY (member_id) REFERENCES member(member_id),
+  CONSTRAINT fk_loan_book  FOREIGN KEY (book_id)  REFERENCES book(book_id),
+  CONSTRAINT chk_return_after_loan CHECK (return_date IS NULL OR return_date >= loan_date),
+  CONSTRAINT chk_due_after_loan CHECK due_date > loan_date
+);
+
+-- test valid entries for loan table
+INSERT INTO loan (member_id, book_id, loan_date, due_date, return_date) VALUES
+(1, 1, CURDATE(), DATE_ADD(loan_date, INTERVAL 14 DAY), NULL)
+;
+
+SELECT *
+FROM loan;
