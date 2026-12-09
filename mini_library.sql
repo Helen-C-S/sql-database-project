@@ -26,10 +26,11 @@ CREATE DATABASE mini_library CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE mini_library;
 
 DROP TABLE IF EXISTS member;
-DROP TABLE IF EXISTS loan;
 DROP TABLE IF EXISTS book;
-DROP TABLE IF EXISTS authorship;
 DROP TABLE IF EXISTS author;
+DROP TABLE IF EXISTS authorship;
+DROP TABLE IF EXISTS loan;
+
 
 /*==========================================================
 1) Table and constraints
@@ -49,10 +50,8 @@ CREATE TABLE member (
     CONSTRAINT at_least_one_contact_method CHECK ( (email IS NOT NULL) OR (phone_no IS NOT NULL) )
 );
 
-SELECT *
-FROM member;
 
--- test valid entries
+/*-- test valid entries
 INSERT INTO member (first_name, last_name, dob, email, phone_no, enrollment_date) VALUES
 (' Anna ',   'Jensen',    '2006-02-01', 'anna_jensen@ek.dk', '+4512345678', '2017-07-01'),
 ('Lars',     'Nielsen ',  '2006-02-01', NULL, '+4512345678', '2017-07-02'),
@@ -60,7 +59,7 @@ INSERT INTO member (first_name, last_name, dob, email, phone_no, enrollment_date
 ;
 
 SELECT *
-FROM member;
+FROM member;*/
 
 /*-- test entry that violates the contact info constraint
 INSERT INTO member (first_name, last_name, dob, email, phone_no, enrollment_date) VALUES
@@ -69,19 +68,17 @@ INSERT INTO member (first_name, last_name, dob, email, phone_no, enrollment_date
 
 
 
--- create author table
-CREATE TABLE author (
-	author_id INT PRIMARY KEY AUTO_INCREMENT,
+-- create book table
+CREATE TABLE book (
+	book_id INT PRIMARY KEY AUTO_INCREMENT,
     title VARCHAR(120) NOT NULL,
     publication_year SMALLINT, 
     isbn VARCHAR(30) DEFAULT NULL,
     CONSTRAINT is_valid_year CHECK ((publication_year < 2100) AND (publication_year > 1450))
 );
 
-SELECT *
-FROM book;
 
--- test valid entries for book table
+/*-- test valid entries for book table
 INSERT INTO book (title, publication_year, isbn) VALUES
 (' Anna Karenina',  1875, '9780140449174'),
 ('War and Peace', 1869, NULL),
@@ -89,7 +86,7 @@ INSERT INTO book (title, publication_year, isbn) VALUES
 ;
 
 SELECT * 
-FROM book;
+FROM book;*/
 
 /*-- test an invalid entry for book table
 INSERT INTO book (title, publication_year, isbn) VALUES
@@ -103,8 +100,6 @@ CREATE TABLE author (
     sort_name VARCHAR(120) NOT NULL  
 );
 
-SELECT *
-FROM author;
 
 -- test valid entries for author table
 INSERT INTO author (author_name, sort_name) VALUES
@@ -122,23 +117,52 @@ INSERT INTO author (author_name, sort_name) VALUES
 ;*/
 
 -- create loan table, which has member_id and book_id as foreign keys
+DROP TABLE IF EXISTS loan;
 CREATE TABLE loan (
   loan_id 		INT PRIMARY KEY AUTO_INCREMENT,
   member_id		INT NOT NULL,
   book_id		INT NOT NULL,
   loan_date		DATE NOT NULL,
-  due_date		DATE NOT NULL,
+  due_date		DATE NOT NULL DEFAULT (DATE_ADD(loan_date, INTERVAL 14 DAY)),
   return_date	DATE DEFAULT NULL,
   CONSTRAINT fk_loan_member FOREIGN KEY (member_id) REFERENCES member(member_id),
   CONSTRAINT fk_loan_book  FOREIGN KEY (book_id)  REFERENCES book(book_id),
   CONSTRAINT chk_return_after_loan CHECK (return_date IS NULL OR return_date >= loan_date),
-  CONSTRAINT chk_due_after_loan CHECK due_date > loan_date
+  CONSTRAINT chk_due_after_loan CHECK (due_date > loan_date)
 );
 
--- test valid entries for loan table
-INSERT INTO loan (member_id, book_id, loan_date, due_date, return_date) VALUES
-(1, 1, CURDATE(), DATE_ADD(loan_date, INTERVAL 14 DAY), NULL)
-;
+/*-- test valid entries for loan table
+INSERT INTO loan (member_id, book_id, loan_date, return_date) VALUES
+(1, 1, CURDATE(), NULL);
 
 SELECT *
-FROM loan;
+FROM loan;*/
+
+/*-- test invalid entries
+INSERT INTO loan (member_id, book_id, loan_date, due_date, return_date) VALUES
+(1, 1, CURDATE(), DATE_ADD(loan_date, INTERVAL 14 DAY), NULL)
+;*/
+
+
+
+-- create authorship table, which has member_id and book_id as foreign keys
+DROP TABLE IF EXISTS authorship;
+CREATE TABLE authorship (
+  book_id		INT NOT NULL,
+  author_id		INT NOT NULL,
+  author_order	INT NOT NULL DEFAULT 1,
+  PRIMARY KEY (book_id, author_id),
+  CONSTRAINT fk_authorship_author FOREIGN KEY (author_id) REFERENCES author(author_id),
+  CONSTRAINT fk_authorship_book  FOREIGN KEY (book_id)  REFERENCES book(book_id),
+  CONSTRAINT chk_author_order_positive CHECK (author_order >= 1),
+  CONSTRAINT uq_book_author_order UNIQUE (book_id, author_order)
+);
+
+
+/*-- test valid entries for authorship table
+INSERT INTO authorship (book_id, author_id) VALUES
+(1, 1);
+
+SELECT *
+FROM authorship;*/
+
