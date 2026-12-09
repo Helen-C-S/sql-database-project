@@ -20,7 +20,6 @@
 0) Drop and create the database
   ========================================================== */
 
-SET NAMES utf8mb4;
 DROP DATABASE IF EXISTS mini_library;
 CREATE DATABASE mini_library CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE mini_library;
@@ -47,24 +46,10 @@ CREATE TABLE member (
     phone_no VARCHAR(20) DEFAULT NULL,
     enrollment_date DATE NOT NULL DEFAULT CURDATE(),
     is_active BOOL NOT NULL DEFAULT 1,
-    CONSTRAINT at_least_one_contact_method CHECK ( (email IS NOT NULL) OR (phone_no IS NOT NULL) )
+    CONSTRAINT at_least_one_contact_method CHECK ( (email IS NOT NULL) OR (phone_no IS NOT NULL) ),
+    CONSTRAINT chk_valid_dob CHECK ((dob < enrollment_date) AND (dob > '1890-01-01'))
 );
 
-
-/*-- test valid entries
-INSERT INTO member (first_name, last_name, dob, email, phone_no, enrollment_date) VALUES
-(' Anna ',   'Jensen',    '2006-02-01', 'anna_jensen@ek.dk', '+4512345678', '2017-07-01'),
-('Lars',     'Nielsen ',  '2006-02-01', NULL, '+4512345678', '2017-07-02'),
-('Theo',     'Winther',   '2026-02-12', 'theo_winther@ek.dk', NULL, '2017-07-03')
-;
-
-SELECT *
-FROM member;*/
-
-/*-- test entry that violates the contact info constraint
-INSERT INTO member (first_name, last_name, dob, email, phone_no, enrollment_date) VALUES
-('Mette',    'Hansen', '2006-02-02', NULL, NULL, '2017-07-04')
-;*/
 
 
 
@@ -74,24 +59,13 @@ CREATE TABLE book (
     title VARCHAR(120) NOT NULL,
     publication_year SMALLINT, 
     isbn VARCHAR(30) DEFAULT NULL,
-    CONSTRAINT is_valid_year CHECK ((publication_year < 2100) AND (publication_year > 1450))
+    is_in_circulation BOOL NOT NULL DEFAULT 1,
+    CONSTRAINT chk_valid_year CHECK ((publication_year < 2100) AND (publication_year > 1450)),
+    CONSTRAINT uq_isbn UNIQUE isbn
 );
 
 
-/*-- test valid entries for book table
-INSERT INTO book (title, publication_year, isbn) VALUES
-(' Anna Karenina',  1875, '9780140449174'),
-('War and Peace', 1869, NULL),
-('East of Eden', 1953,   '9780140449174')
-;
 
-SELECT * 
-FROM book;*/
-
-/*-- test an invalid entry for book table
-INSERT INTO book (title, publication_year, isbn) VALUES
-('Ninety-five theses',  1360, NULL)
-;*/
 
 -- create author table
 CREATE TABLE author (
@@ -165,4 +139,90 @@ INSERT INTO authorship (book_id, author_id) VALUES
 
 SELECT *
 FROM authorship;*/
+
+
+/*
+================================================================================
+2) Test data
+================================================================================
+*/
+
+-- test data member
+INSERT INTO member (first_name, middle_name, last_name, dob, email, phone_no, enrollment_date, is_active) VALUES
+('Anna', 'Marie', 'Jensen', '1985-03-14', 'anna.jensen@example.com', '+4521345678', '2019-02-11', 1),
+('  lars ', NULL, 'NIELSEN', '1972-11-02', 'Lars.Nielsen@Example.COM ', '+4522456789', '2018-06-20', 1),
+('Mette', NULL, 'Hansen', '1990-07-28', 'mette.hansen@example.org', NULL, '2020-01-15', 1),
+('Jonas', 'Peter', 'Pedersen', '1968-04-09', NULL, '+4523567890', '2017-09-03', 0),
+('Sofie', NULL, 'andersen ', '2012-05-17', ' SOFIE.ANDERSEN@example.net', '+4524678901', '2021-08-30', 1),
+('Emil', NULL, 'Christensen', '2015-10-21', NULL, '+4525789012', '2022-03-12', 1),
+('Freja', 'Louise', 'Larsen', '1995-12-01', 'freja.larsen@example.com', NULL, '2023-05-07',1),
+('Noah', NULL, 'Sørensen', '2017-02-14', 'noah.sorensen@example.org', '+4526890123', '2023-09-01', 1),
+('Ida', NULL, 'Rasmussen', '1958-08-30', 'IDA.Rasmussen@EXAMPLE.org', NULL, '2016-04-22', 1),
+('William', 'Emil', 'Jørgensen', '2001-06-11', 'william.j@example.net', '+4527901234', '2019-11-05', 1),
+('Clara', NULL, 'Madsen', '1979-01-25', NULL, '+4528012345', '2021-02-18',0),
+('Oliver', NULL, 'Kristensen', '2009-09-09', 'oliver.kristensen@example.com', '+4529123456', '2024-01-10', 1),
+(' alma', 'Kathrine', 'OLSEN  ', '1988-03-03', 'alma.olsen@example.com', '+4530234567', '2022-10-14', 1),
+('Malthe', NULL, 'Thomsen', '2016-07-19', NULL, '+4531345678', '2024-06-03', 1),
+('Ella', NULL, 'Poulsen', '1993-10-05', 'ella.poulsen@example.org', NULL, '2025-03-27', 1),
+('Victor', NULL, 'Knudsen', '1964-02-27', 'victor.knudsen@example.net', '+4532456789', '2015-08-19', 0),
+('Laura ', 'Sofie', ' schmidt', '2004-11-23', ' Laura.Schmidt@example.COM', NULL, '2023-01-09', 1),
+('Magnus', NULL, 'Mortensen', '1999-04-16', NULL, '+4533567890', '2025-09-15', 1),
+('Eva', 'Birgitte', 'Bertelsen', '1951-09-12', 'eva.bertelsen@example.com', '+4534678901', '2018-02-01', 1),
+('Åse', NULL, 'Ærø', '2018-12-04', NULL, '+4535789012', '2025-11-20', 1)
+;
+
+ 
+SELECT *
+FROM member;
+
+
+-- test data for book
+
+INSERT INTO book (title, publication_year, isbn) VALUES
+(' Anna Karenina',  1875, '9780140449174'),
+('War and Peace', 1869, NULL),
+('East of Eden', 1953,   '9780140449174')
+;
+
+SELECT * 
+FROM book;*/
+
+
+
+title,publication_year,isbn,is_in_circulation
+Pride and Prejudice,1813,978-0-000000-01-1,1
+Sense and Sensibility,1811,978-0-000000-02-2,1
+Emma,1815,NULL,1
+Good Omens,1990,978-0-000000-03-3,1
+Mort,1987,978-0-000000-04-4,1
+Coraline,2002,978-0-000000-05-5,1
+Out of Africa,1937,978-0-000000-06-6,1
+Anecdotes of Destiny,1958,NULL,1
+Freakonomics,2005,978-0-000000-07-7,1
+The Elements of Style,1959,978-0-000000-08-8,0
+Beowulf,NULL,NULL,1
+Barndom,1967,978-0-000000-09-9,1
+Ungdom,1967,978-0-000000-10-0,1
+Gift,1971,978-0-000000-11-1,1
+Nineteen Eighty-Four,1949,978-0-000000-12-2,1
+Animal Farm,1945,978-0-000000-13-3,0
+Database System Concepts,1986,978-0-000000-14-4,1
+
+
+
+/*
+================================================================================
+Constraint tests
+================================================================================
+*/
+
+/*-- expected fail: entry violates the contact info constraint
+INSERT INTO member (first_name, last_name, dob, email, phone_no, enrollment_date) VALUES
+('Mette',    'Hansen', '2006-02-02', NULL, NULL, '2017-07-04')
+;*/
+
+/*-- expected fail: publication year invalid
+INSERT INTO book (title, publication_year, isbn) VALUES
+('Ninety-five theses',  1360, NULL)
+;*/
 
